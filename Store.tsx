@@ -16,7 +16,7 @@ import { getAllProducts, getBrands, getCategories, getLastSyncDate, getProductBy
 import { supabase } from './lib/supabase';
 import { createOrder } from './lib/orders';
 import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals } from './lib/products';
-import { usePageSEO } from './lib/seo';
+import { usePageSEO, toTitleCase, plainDescription, BRAND_SEO_LINES, setPageJsonLd, SITE_URL } from './lib/seo';
 import { Product, CartItem } from './types';
 import { Filter, Loader, X, Ruler, Trash2, Tag, Search, Users, Mail, Phone, MapPin, HelpCircle, ShoppingBag, Instagram, ShieldCheck, ChevronLeft, ChevronRight, Flame, Truck, RefreshCw, CreditCard, ArrowRight } from 'lucide-react';
 import CheckoutModal from './components/CheckoutModal';
@@ -114,33 +114,6 @@ const Store: React.FC = () => {
     const selectedGender = searchParams.get('genero');
     const selectedCategory = searchParams.get('categoria');
 
-    // SEO: título y descripción dinámicos según el filtro activo, para que cada
-    // combinación (marca, categoría, género) pueda posicionar por su cuenta.
-    usePageSEO(useMemo(() => {
-        if (selectedBrand) {
-            return {
-                title: `${selectedBrand} Rosario | Multibrand`,
-                description: `Comprá ${selectedBrand} en Rosario: envío a todo el país, cuotas y precio especial por transferencia. Tienda oficial Multibrand.`,
-            };
-        }
-        if (selectedCategory) {
-            const categoryLabel = selectedCategory.toLowerCase() === 'cafeteria' ? 'Speciality Coffee' : selectedCategory;
-            return {
-                title: `${categoryLabel} en Rosario | Multibrand`,
-                description: `${categoryLabel} en Multibrand Rosario. Perramus, Hunter, Nautica y más marcas, con envío a todo el país.`,
-            };
-        }
-        if (selectedGender) {
-            return {
-                title: `Moda ${selectedGender} Rosario — Perramus, Hunter, Nautica | Multibrand`,
-                description: `Ropa y accesorios de ${selectedGender.toLowerCase()}: Perramus, Hunter, Nautica y más marcas en Multibrand Rosario.`,
-            };
-        }
-        return {
-            title: 'Multibrand Rosario | Perramus, Hunter, Nautica — Ropa y Accesorios Premium',
-            description: 'Tienda multimarca en Rosario: Perramus, Hunter, Nautica y más. Camperas, botas y accesorios premium con envíos a todo el país. Precios en pesos argentinos.',
-        };
-    }, [selectedBrand, selectedCategory, selectedGender]));
     const selectedOrder = searchParams.get('orden');
 
     const brandsScrollRef = useRef<HTMLDivElement>(null);
@@ -224,6 +197,79 @@ const Store: React.FC = () => {
     } | null>(null);
 
     const [products, setProducts] = useState<Product[]>([]);
+
+    // SEO: título y descripción dinámicos según el producto abierto o el filtro
+    // activo, para que cada ficha y cada combinación (marca, categoría, género)
+    // pueda posicionar por su cuenta.
+    usePageSEO(useMemo(() => {
+        if (selectedProduct?.sku) {
+            const brand = toTitleCase(selectedProduct.brand || '');
+            const name = toTitleCase(selectedProduct.name || '');
+            const text = plainDescription(selectedProduct.description);
+            return {
+                title: `${name} — ${brand} en Rosario | Multibrand`,
+                description: text
+                    ? `${name} de ${brand}. ${text}`.slice(0, 155)
+                    : `Comprá ${name} de ${brand} en Multibrand Rosario. Envío a todo el país, cuotas y precio especial por transferencia.`,
+                path: `/producto/${selectedProduct.sku}`,
+                image: selectedProduct.image,
+            };
+        }
+        if (selectedBrand) {
+            const brand = toTitleCase(selectedBrand);
+            return {
+                title: `${brand} en Rosario${BRAND_SEO_LINES[selectedBrand.toUpperCase()] ? ` — ${BRAND_SEO_LINES[selectedBrand.toUpperCase()]}` : ''} | Multibrand`,
+                description: `Comprá ${brand} en Rosario, en Multibrand (Córdoba 1543): envío a todo el país, cuotas y precio especial por transferencia.`,
+                // Misma forma que el sitemap (nombre de la marca como está en la base),
+                // así ?marca=HUNTER y ?marca=Hunter cuentan como una sola página.
+                path: `/?marca=${encodeURIComponent(products.find(p => p.brand?.toLowerCase() === selectedBrand.toLowerCase())?.brand || selectedBrand)}`,
+            };
+        }
+        if (selectedCategory) {
+            const categoryLabel = selectedCategory.toLowerCase() === 'cafeteria' ? 'Speciality Coffee' : selectedCategory;
+            return {
+                title: `${categoryLabel} en Rosario | Multibrand`,
+                description: `${categoryLabel} en Multibrand Rosario. Perramus, Hunter, Nautica y más marcas, con envío a todo el país.`,
+            };
+        }
+        if (selectedGender) {
+            return {
+                title: `Moda ${selectedGender} Rosario — Perramus, Hunter, Nautica | Multibrand`,
+                description: `Ropa y accesorios de ${selectedGender.toLowerCase()}: Perramus, Hunter, Nautica y más marcas en Multibrand Rosario.`,
+            };
+        }
+        return {
+            title: 'Multibrand Rosario | Perramus, Hunter, Nautica — Ropa y Accesorios Premium',
+            description: 'Tienda multimarca en Rosario: Perramus, Hunter, Nautica y más. Camperas, botas y accesorios premium con envíos a todo el país. Precios en pesos argentinos.',
+            path: '/',
+        };
+    }, [selectedBrand, selectedCategory, selectedGender, selectedProduct, products]));
+
+    // Ficha de producto para Google (precio, stock, marca, fotos).
+    useEffect(() => {
+        const p: any = selectedProduct;
+        if (!p?.sku) { setPageJsonLd(null); return; }
+        const inStock = (p.variants || []).some((v: any) => !v.has_defect && Number(v.stock) > 0);
+        setPageJsonLd({
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: toTitleCase(p.name || ''),
+            sku: p.sku,
+            brand: { '@type': 'Brand', name: toTitleCase(p.brand || '') },
+            description: plainDescription(p.description) || undefined,
+            image: (p.images && p.images.length ? p.images : [p.image]).slice(0, 5),
+            url: `${SITE_URL}/producto/${p.sku}`,
+            offers: {
+                '@type': 'Offer',
+                priceCurrency: 'ARS',
+                price: p.price,
+                availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+                url: `${SITE_URL}/producto/${p.sku}`,
+                seller: { '@type': 'Organization', name: 'Multibrand Rosario' },
+            },
+        });
+        return () => setPageJsonLd(null);
+    }, [selectedProduct]);
 
     // Auto-scroll lento del carrusel de "Nuestros Elegidos en Sale", con loop
     // al llegar al final. Usa scrollLeft nativo (no una animación CSS) para

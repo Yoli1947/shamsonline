@@ -72,4 +72,37 @@ export function usePageSEO({ title, description, path, image, noindex }: PageSEO
     }, [title, description, path, image, noindex]);
 }
 
+// "PILOTO CHATSHI VERDE" -> "Piloto Chatshi Verde" (los nombres vienen en mayúsculas).
+export function toTitleCase(text: string) {
+    return text.toLowerCase().replace(/(^|[\s/(-])(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
+}
+
+// Descripción del producto en una sola línea, sin los guiones de las viñetas
+// ("- Piloto travel.\n- Acceso por cartera..." -> "Piloto travel. Acceso por cartera...").
+export function plainDescription(text?: string | null) {
+    return (text || '').replace(/(^|\n)\s*-\s*/g, '$1').replace(/\s+/g, ' ').trim();
+}
+
+// Bajada del título de la página de cada marca principal (lo que la gente busca).
+export const BRAND_SEO_LINES: Record<string, string> = {
+    PERRAMUS: 'Pilotos, camperas y trench',
+    HUNTER: 'Botas de lluvia y ropa',
+    NAUTICA: 'Remeras, camisas y camperas',
+};
+
+/**
+ * Datos estructurados de la página (schema.org en JSON-LD), ej. el producto
+ * abierto. Se reemplaza al cambiar de página y se borra con `null`.
+ */
+export function setPageJsonLd(data: object | null) {
+    const id = 'page-jsonld';
+    document.getElementById(id)?.remove();
+    if (!data) return;
+    const el = document.createElement('script');
+    el.id = id;
+    el.type = 'application/ld+json';
+    el.textContent = JSON.stringify(data);
+    document.head.appendChild(el);
+}
+
 export { SITE_NAME, SITE_URL };
