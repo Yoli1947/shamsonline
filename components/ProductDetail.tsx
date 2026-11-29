@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { X, ChevronLeft, ChevronRight, ShoppingBag, Check, ChevronDown, Heart, Share2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ShoppingBag, Check, ChevronDown, Heart, Share2, Instagram } from 'lucide-react';
+import { shareToInstagram } from '../lib/instagramShare';
 import { Product } from '../types';
 import { COLOR_MAP, SIZE_ORDER, sortSizes } from '../lib/constants';
 import { useSettings } from '../context/SettingsContext';
@@ -255,6 +256,29 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
         window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
     };
 
+    const [igStatus, setIgStatus] = useState<string | null>(null);
+    const handleInstagram = async () => {
+        if (igStatus === 'Preparando imagen…') return;
+        setIgStatus('Preparando imagen…');
+        const url = product.sku ? `${window.location.origin}/producto/${product.sku}` : window.location.href;
+        const result = await shareToInstagram({
+            imageUrl: images[currentImgIndex] || product.image,
+            brand: product.brand || 'Multibrand',
+            name: product.name,
+            price: getProductPricing(product, transferDiscount).creditPrice,
+            url,
+        });
+        const messages: Record<string, string | null> = {
+            shared: null,
+            cancelled: null,
+            downloaded: 'Imagen descargada y link copiado: subila a Instagram desde el celular',
+            error: 'No se pudo preparar la imagen, probá de nuevo',
+        };
+        const msg = messages[result];
+        setIgStatus(msg);
+        if (msg) setTimeout(() => setIgStatus(null), 5000);
+    };
+
     const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
         if (rafRef.current) return; // skip si ya hay un frame pendiente
         const rect = e.currentTarget.getBoundingClientRect();
@@ -439,6 +463,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                                 <span className="bg-black text-white text-[7px] font-black tracking-[0.2em] px-2 py-0.5 border border-black uppercase">Unisex</span>
                             )}
                         </div>
+                        {igStatus && (
+                            <p className="mb-2 text-[10px] tracking-wide text-[var(--color-text-muted)]" role="status">{igStatus}</p>
+                        )}
                         <div className="flex justify-between items-start mb-4">
                             <h2 className="font-heading text-xl md:text-2xl font-bold tracking-tighter text-[var(--color-text)] uppercase leading-none break-words pr-4">{product.name}</h2>
                             <div className="flex items-center gap-2">
@@ -452,6 +479,15 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                                     title="Compartir producto"
                                 >
                                     <Share2 size={22} />
+                                </button>
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); handleInstagram(); }}
+                                    className="transition-colors flex-shrink-0 text-[var(--color-text)]/50 hover:text-[var(--color-text)] disabled:opacity-40"
+                                    aria-label="Compartir en Instagram"
+                                    title="Compartir en Instagram (arma la imagen para historia y copia el link)"
+                                    disabled={igStatus === 'Preparando imagen…'}
+                                >
+                                    <Instagram size={22} />
                                 </button>
                                 <button
                                     onClick={(e) => { e.stopPropagation(); if (onToggleFavorite) onToggleFavorite(product.id); }}
