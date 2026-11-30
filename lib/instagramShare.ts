@@ -4,9 +4,6 @@
 // El link del producto se copia al portapapeles para pegarlo en el sticker
 // "Enlace" de la historia.
 
-const W = 1080;
-const H = 1920;
-
 const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -34,51 +31,70 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
     return lines;
 }
 
-async function buildStoryImage(opts: { imageUrl: string; brand: string; name: string; price: string; site: string }) {
+export type InstagramImageFormat = 'story' | 'post' | 'photo';
+
+// Medidas de cada formato: historia 9:16; publicación 4:5 con texto abajo;
+// "photo" es 4:5 solo con la foto (para las fotos extra de un carrusel).
+const LAYOUTS = {
+    story: { w: 1080, h: 1920, photoH: 1460, brand: 30, name: 54, lineH: 64, price: 48, site: 30, gap: 85 },
+    post: { w: 1080, h: 1350, photoH: 1020, brand: 24, name: 42, lineH: 50, price: 38, site: 0, gap: 62 },
+    photo: { w: 1080, h: 1350, photoH: 1350, brand: 0, name: 0, lineH: 0, price: 0, site: 0, gap: 0 },
+};
+
+export async function buildInstagramImage(opts: {
+    format: InstagramImageFormat; imageUrl: string; brand?: string; name?: string; price?: string; site?: string;
+}) {
+    const L = LAYOUTS[opts.format];
     const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = L.w;
+    canvas.height = L.h;
     const ctx = canvas.getContext('2d')!;
 
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, L.w, L.h);
 
-    // Foto: ocupa el ancho y el alto disponible arriba, recortada al centro.
-    const photoH = 1460;
+    // Foto: ocupa todo el ancho y el alto reservado arriba, recortada al centro.
     const img = await loadImage(opts.imageUrl);
-    const scale = Math.max(W / img.width, photoH / img.height);
+    const scale = Math.max(L.w / img.width, L.photoH / img.height);
     const dw = img.width * scale;
     const dh = img.height * scale;
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, W, photoH);
+    ctx.rect(0, 0, L.w, L.photoH);
     ctx.clip();
-    ctx.drawImage(img, (W - dw) / 2, (photoH - dh) / 2, dw, dh);
+    ctx.drawImage(img, (L.w - dw) / 2, (L.photoH - dh) / 2, dw, dh);
     ctx.restore();
 
-    const font = (weight: number, size: number) => `${weight} ${size}px Inter, Helvetica, Arial, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#111111';
+    if (opts.format !== 'photo') {
+        const font = (weight: number, size: number) => `${weight} ${size}px Inter, Helvetica, Arial, sans-serif`;
+        const cx = L.w / 2;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#111111';
 
-    let y = photoH + 85;
-    ctx.font = font(700, 30);
-    ctx.letterSpacing = '10px';
-    ctx.fillText(opts.brand.toUpperCase(), W / 2, y);
-    ctx.letterSpacing = '0px';
+        let y = L.photoH + L.gap;
+        ctx.font = font(700, L.brand);
+        ctx.letterSpacing = `${Math.round(L.brand / 3)}px`;
+        ctx.fillText((opts.brand || '').toUpperCase(), cx, y);
+        ctx.letterSpacing = '0px';
 
-    ctx.font = font(800, 54);
-    const lines = wrapLines(ctx, opts.name.toUpperCase(), W - 140, 2);
-    y += 85;
-    for (const line of lines) { ctx.fillText(line, W / 2, y); y += 64; }
+        ctx.font = font(800, L.name);
+        const lines = wrapLines(ctx, (opts.name || '').toUpperCase(), L.w - 140, 2);
+        y += L.gap;
+        for (const line of lines) { ctx.fillText(line, cx, y); y += L.lineH; }
 
-    ctx.font = font(600, 48);
-    ctx.fillText(opts.price, W / 2, y + 20);
+        if (opts.price) {
+            ctx.font = font(600, L.price);
+            ctx.fillText(opts.price, cx, y + L.price * 0.4);
+        }
 
-    ctx.font = font(500, 30);
-    ctx.fillStyle = '#555555';
-    ctx.letterSpacing = '4px';
-    ctx.fillText(opts.site, W / 2, H - 70);
-    ctx.letterSpacing = '0px';
+        if (L.site && opts.site) {
+            ctx.font = font(500, L.site);
+            ctx.fillStyle = '#555555';
+            ctx.letterSpacing = '4px';
+            ctx.fillText(opts.site, cx, L.h - 70);
+            ctx.letterSpacing = '0px';
+        }
+    }
 
     const blob = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/jpeg', 0.92));
     if (!blob) throw new Error('No se pudo generar la imagen');
@@ -92,7 +108,8 @@ export async function shareToInstagram(opts: { imageUrl: string; brand: string; 
 
     let blob: Blob;
     try {
-        blob = await buildStoryImage({
+        blob = await buildInstagramImage({
+            format: 'story',
             imageUrl: opts.imageUrl,
             brand: opts.brand,
             name: opts.name,

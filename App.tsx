@@ -30,6 +30,7 @@ const ProductOrder = lazy(() => import('./pages/admin/ProductOrder'));
 const BrandImages = lazy(() => import('./pages/admin/BrandImages'));
 const UltimosIngresos = lazy(() => import('./pages/admin/UltimosIngresos'));
 const AdminAnticipoSS27 = lazy(() => import('./pages/admin/AnticipoSS27'));
+const AdminInstagram = lazy(() => import('./pages/admin/Instagram'));
 const BrandsPage = lazy(() => import('./pages/BrandPage'));
 const FuturistPreview = lazy(() => import('./pages/FuturistPreview'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -169,6 +170,7 @@ const App: React.FC = () => {
               <Route path="ultimos-ingresos" element={<UltimosIngresos />} />
               <Route path="anticipo-ss27" element={<AdminAnticipoSS27 />} />
               <Route path="imagenes-marcas" element={<BrandImages />} />
+              <Route path="instagram" element={<AdminInstagram />} />
             </Route>
           </Routes>
         </Suspense>
