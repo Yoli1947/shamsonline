@@ -3,6 +3,12 @@
 
 <head>
   <meta charset="UTF-8" />
+  <script>
+    // www.multibrandrosario.com → multibrandrosario.com (una sola versión para Google).
+    if (location.hostname === 'www.multibrandrosario.com') {
+      location.replace('https://multibrandrosario.com' + location.pathname + location.search + location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="facebook-domain-verification" content="u4e2o0xr6su0atx5r8xbk845s3il2f" />
   <title>Multibrand Rosario | Perramus, Hunter, Nautica — Ropa y Accesorios Premium</title>
