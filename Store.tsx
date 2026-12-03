@@ -239,7 +239,7 @@ const Store: React.FC = () => {
             };
         }
         return {
-            title: 'Multibrand Rosario | Perramus, Hunter, Nautica — Ropa y Accesorios Premium',
+            title: 'Perramus Rosario | Perramus, Hunter, Nautica — Córdoba 1543',
             description: 'Tienda multimarca en Rosario: Perramus, Hunter, Nautica y más. Camperas, botas y accesorios premium con envíos a todo el país. Precios en pesos argentinos.',
             path: '/',
         };
