@@ -8,17 +8,19 @@ const slides = [
     title: "MULTIBRAND / PERRAMUS",
     subtitle: "EL PLACER DE IR DESPACIO.",
     description: "Prendas livianas para acompañar los días a otro ritmo.",
-    fullVideo: "/banners/perramus-dia-de-la-madre.mp4",
+    fullVideo: "/banners/perramus-fiesta.mp4",
+    celebrate: true,
     hideOverlayText: true
   },
   {
-    image: "/banners/hunter-kate-v2.webp",
+    image: "/banners/hunter-fiesta.webp",
     title: "MULTIBRAND / HUNTER",
     subtitle: "COLECCIÓN EXCLUSIVA",
     description: "Resiliencia y estilo icónico para el aire libre. La sofisticación de las botas Hunter en Multibrand.",
     // Foto 4:3: en desktop se corre el recorte hacia arriba para no cortar la
     // cara; en celular se centra en la modelo (está a la derecha de la foto).
-    objectPosition: "62% 30%",
+    objectPosition: "center",
+    giftText: "Regalá lo que te gustaría recibir: Hunter Collection",
     logo: true,
     // El bloque de texto va a la izquierda (desktop) / abajo (celular) para no
     // tapar a la modelo ni las botas.
@@ -103,6 +105,39 @@ const Hero: React.FC = () => {
                 preload="auto"
                 className="absolute inset-0 w-full h-full object-cover"
               />
+              {(slide as any).celebrate ? (
+                <>
+                  <div className="absolute inset-0 bg-black/25" />
+                  {/* "PERRAMUS" centrado arriba; "CELEBRATING" a la izquierda y "TOGETHER" a la derecha (en celular, uno arriba del otro). */}
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-8 md:gap-12 text-white">
+                  <p className="font-serif uppercase text-xl sm:text-2xl md:text-4xl drop-shadow-2xl" style={{ letterSpacing: '0.3em', marginRight: '-0.3em' }}>
+                    Perramus
+                  </p>
+                  <div className="w-full flex flex-col md:flex-row items-center justify-center md:justify-between gap-10 md:gap-0 px-6 md:px-[6%] text-center md:text-left">
+                    <div>
+                      <h2 className="uppercase leading-none tracking-tight text-5xl sm:text-6xl md:text-7xl lg:text-8xl drop-shadow-2xl" style={{ fontFamily: '"Roboto Condensed", "Arial Narrow", sans-serif', fontWeight: 700, letterSpacing: '-0.01em' }}>
+                        Celebrating
+                      </h2>
+                      <p className="font-serif mt-3 md:mt-5 text-sm md:text-lg tracking-wide drop-shadow-lg">
+                        Por todo lo vivido. Por todo lo que viene.
+                      </p>
+                    </div>
+                    <div>
+                      <h2 className="uppercase leading-none tracking-tight text-5xl sm:text-6xl md:text-7xl lg:text-8xl drop-shadow-2xl" style={{ fontFamily: '"Roboto Condensed", "Arial Narrow", sans-serif', fontWeight: 700, letterSpacing: '-0.01em' }}>
+                        Together
+                      </h2>
+                      <p className="font-serif mt-3 md:mt-5 text-sm md:text-lg tracking-wide drop-shadow-lg">
+                        Encontrá el regalo perfecto{' '}
+                        <button onClick={scrollToCollection} className="relative z-[70] cursor-pointer underline-offset-4 hover:underline">
+                          (Shop Now)
+                        </button>
+                      </p>
+                    </div>
+                  </div>
+                  </div>
+                </>
+              ) : (
+              <>
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
               <div className="absolute inset-x-0 bottom-10 md:bottom-16 flex flex-col items-center gap-2 md:gap-3 text-center px-4 z-20">
                 <p className="text-white text-[10px] md:text-sm font-bold uppercase tracking-[0.35em] drop-shadow-lg">
@@ -121,6 +156,8 @@ const Hero: React.FC = () => {
                   SHOP NOW <ArrowRight size={14} className="group-hover:translate-x-2 transition-transform" />
                 </button>
               </div>
+              </>
+              )}
             </div>
           ) : (slide as any).letterbox ? (
             <div className={`absolute inset-0 flex flex-col items-center justify-start md:justify-center pt-4 md:pt-0 gap-6 md:gap-10 px-4 ${(slide as any).bgColor || 'bg-black'}`}>
@@ -290,6 +327,18 @@ const Hero: React.FC = () => {
       {/* Content Area */}
       {!(slides[currentSlide] as any).hideOverlayText && (() => {
         const alignLeft = (slides[currentSlide] as any).overlayAlign === 'left';
+        const giftText = (slides[currentSlide] as any).giftText;
+        // Banner de regalos: frase arriba (sobre la pared lisa de la foto) y el logo debajo.
+        if (giftText) return (
+          <div key={currentSlide} className="absolute inset-x-0 top-[7%] md:top-[6%] z-[60] px-6 md:px-[6%] flex flex-col items-center md:items-start gap-5 md:gap-4 animate-in fade-in duration-1000">
+            <h2 className="text-white uppercase text-center md:text-left leading-tight text-3xl sm:text-4xl md:text-4xl lg:text-5xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" style={{ fontFamily: '"Roboto Condensed", "Arial Narrow", sans-serif', fontWeight: 700, letterSpacing: '0' }}>
+              {giftText}
+            </h2>
+            <button onClick={scrollToCollection} aria-label="Ver Hunter" className="self-center md:self-end inline-block bg-white border-4 border-[#E2001A] px-5 py-1.5 md:px-6 md:py-2 shadow-2xl cursor-pointer relative z-[70]">
+              <span className="text-black font-black text-xl md:text-3xl tracking-tight uppercase">Hunter</span>
+            </button>
+          </div>
+        );
         return (
       <div className={`relative z-[60] text-center px-4 md:px-6 ${alignLeft
         ? 'mt-auto mb-24 md:mb-0 md:mt-0 md:self-start md:ml-[6%] md:text-left max-w-xl'
