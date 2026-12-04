@@ -31,13 +31,28 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
     return lines;
 }
 
+// Color promedio de los bordes izquierdo y derecho de la foto (el fondo).
+function edgeColor(img: HTMLImageElement) {
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 32;
+    const x = c.getContext('2d')!;
+    x.drawImage(img, 0, 0, 8, 32);
+    const d = x.getImageData(0, 0, 8, 32).data;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = 0; y < 32; y++) for (const col of [0, 7]) {
+        const i = (y * 8 + col) * 4;
+        r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+    }
+    return `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`;
+}
+
 export type InstagramImageFormat = 'story' | 'post' | 'photo';
 
 // Medidas de cada formato: historia 9:16; publicación 4:5 con texto abajo;
 // "photo" es 4:5 solo con la foto (para las fotos extra de un carrusel).
 const LAYOUTS = {
     story: { w: 1080, h: 1920, photoH: 1460, brand: 30, name: 54, lineH: 64, price: 48, site: 30, gap: 85 },
-    post: { w: 1080, h: 1350, photoH: 1020, brand: 24, name: 42, lineH: 50, price: 38, site: 24, gap: 62 },
+    post: { w: 1080, h: 1350, photoH: 1080, brand: 22, name: 40, lineH: 48, price: 38, site: 22, gap: 54 },
     photo: { w: 1080, h: 1350, photoH: 1350, brand: 0, name: 0, lineH: 0, price: 0, site: 0, gap: 0 },
 };
 
@@ -53,17 +68,23 @@ export async function buildInstagramImage(opts: {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, L.w, L.h);
 
-    // Foto: ocupa todo el ancho y el alto reservado arriba. Si sobra alto se
-    // recorta desde abajo (no al centro) para no cortar la cara del modelo.
+    // Foto: si es más vertical que el espacio (lo normal, 2:3), entra completa
+    // —sin cortar cara ni prenda— y los costados se pintan con el color del
+    // borde de la foto. Si es más ancha, ocupa todo y se recorta a los lados.
     const img = await loadImage(opts.imageUrl);
-    const scale = Math.max(L.w / img.width, L.photoH / img.height);
+    const taller = img.width / img.height < L.w / L.photoH;
+    const scale = L.photoH / img.height;
     const dw = img.width * scale;
     const dh = img.height * scale;
+    if (taller) {
+        ctx.fillStyle = edgeColor(img);
+        ctx.fillRect(0, 0, L.w, L.photoH);
+    }
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, L.w, L.photoH);
     ctx.clip();
-    ctx.drawImage(img, (L.w - dw) / 2, 0, dw, dh);
+    ctx.drawImage(img, (L.w - dw) / 2, (L.photoH - dh) / 2, dw, dh);
     ctx.restore();
 
     if (opts.format !== 'photo') {
