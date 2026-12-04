@@ -53,7 +53,8 @@ export async function buildInstagramImage(opts: {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, L.w, L.h);
 
-    // Foto: ocupa todo el ancho y el alto reservado arriba, recortada al centro.
+    // Foto: ocupa todo el ancho y el alto reservado arriba. Si sobra alto se
+    // recorta desde abajo (no al centro) para no cortar la cara del modelo.
     const img = await loadImage(opts.imageUrl);
     const scale = Math.max(L.w / img.width, L.photoH / img.height);
     const dw = img.width * scale;
@@ -62,7 +63,7 @@ export async function buildInstagramImage(opts: {
     ctx.beginPath();
     ctx.rect(0, 0, L.w, L.photoH);
     ctx.clip();
-    ctx.drawImage(img, (L.w - dw) / 2, (L.photoH - dh) / 2, dw, dh);
+    ctx.drawImage(img, (L.w - dw) / 2, 0, dw, dh);
     ctx.restore();
 
     if (opts.format !== 'photo') {
