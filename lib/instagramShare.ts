@@ -37,7 +37,7 @@ export type InstagramImageFormat = 'story' | 'post' | 'photo';
 // "photo" es 4:5 solo con la foto (para las fotos extra de un carrusel).
 const LAYOUTS = {
     story: { w: 1080, h: 1920, photoH: 1460, brand: 30, name: 54, lineH: 64, price: 48, site: 30, gap: 85 },
-    post: { w: 1080, h: 1350, photoH: 1020, brand: 24, name: 42, lineH: 50, price: 38, site: 0, gap: 62 },
+    post: { w: 1080, h: 1350, photoH: 1020, brand: 24, name: 42, lineH: 50, price: 38, site: 24, gap: 62 },
     photo: { w: 1080, h: 1350, photoH: 1350, brand: 0, name: 0, lineH: 0, price: 0, site: 0, gap: 0 },
 };
 
@@ -103,7 +103,7 @@ export async function buildInstagramImage(opts: {
 
 export type InstagramShareResult = 'shared' | 'downloaded' | 'cancelled' | 'error';
 
-export async function shareToInstagram(opts: { imageUrl: string; brand: string; name: string; price: number; url: string }): Promise<InstagramShareResult> {
+export async function shareToInstagram(opts: { imageUrl: string; brand: string; name: string; price?: number; url: string }): Promise<InstagramShareResult> {
     try { await navigator.clipboard?.writeText(opts.url); } catch { /* sin permiso de portapapeles */ }
 
     let blob: Blob;
@@ -113,7 +113,6 @@ export async function shareToInstagram(opts: { imageUrl: string; brand: string; 
             imageUrl: opts.imageUrl,
             brand: opts.brand,
             name: opts.name,
-            price: `$${opts.price.toLocaleString('es-AR')}`,
             site: new URL(opts.url).host.replace(/^www\./, ''),
         });
     } catch {
