@@ -130,7 +130,7 @@ export default function InstagramAdmin() {
                     imageUrl: url,
                     brand: selected.brand,
                     name: selected.name,
-                    price: money(selected.originalPrice),
+                    // Sin precio en la imagen (queda en el texto de la publicación).
                     site: SITE,
                 })));
                 if (!cancelled) setPreviews(prev => {
