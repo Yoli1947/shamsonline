@@ -3,7 +3,6 @@ import { Search, X, Loader, Instagram as InstagramIcon, Check, ExternalLink, Dow
 import { supabase } from '../../lib/supabase';
 import { mapProductsToUI } from '../../lib/products';
 import { buildInstagramImage } from '../../lib/instagramShare';
-import { useSettings } from '../../context/SettingsContext';
 
 // Publicar productos en Instagram (feed, carrusel o historia) desde el admin.
 // Las imágenes se arman en el navegador, se suben al storage (Instagram
@@ -11,8 +10,8 @@ import { useSettings } from '../../context/SettingsContext';
 
 const SITE = 'multibrandrosario.com';
 const TYPES = [
-    { id: 'post', label: 'Publicación', hint: 'Una imagen 4:5 con la foto, marca, nombre y precio.' },
-    { id: 'carousel', label: 'Carrusel', hint: 'La primera con marca, nombre y precio; las demás, solo la foto (2 a 10).' },
+    { id: 'post', label: 'Publicación', hint: 'Una imagen 4:5 con la foto, marca, nombre y la web.' },
+    { id: 'carousel', label: 'Carrusel', hint: 'La primera con marca, nombre y la web; las demás, solo la foto (2 a 10).' },
     { id: 'story', label: 'Historia', hint: 'Imagen vertical. Instagram no deja agregar el sticker de enlace por la API: si lo querés, publicala desde el celular con el botón de la ficha del producto.' },
 ];
 const BRAND_TAGS = {
@@ -20,7 +19,14 @@ const BRAND_TAGS = {
     HUNTER: '#hunter #hunterboots #botasdelluvia',
     NAUTICA: '#nautica #nauticaargentina',
 };
-const money = n => `$${Math.round(n || 0).toLocaleString('es-AR')}`;
+// Los mismos locales que components/StoreLocationsModal.tsx (si cambia uno, cambiar los dos).
+const STORES = [
+    'Perramus · Hunter: Córdoba 1543 (Plaza Pringles)',
+    'Perramus · Hunter · Nautica: Córdoba 1646',
+    'Perramus · Hunter: Shopping del Siglo, Pte. Roca 844, Local 110',
+    'Perramus · Hunter · Nautica: Fisherton Plaza, Alberto J. Paz 1065 bis',
+    'Monacle Tienda Hunter: Pte. Roca 871',
+];
 
 async function fetchProducts() {
     const rows = [];
@@ -56,8 +62,6 @@ async function callPublishFn(body) {
 }
 
 export default function InstagramAdmin() {
-    const { settings } = useSettings();
-    const transferDiscount = settings.transfer_discount || 15;
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -93,15 +97,15 @@ export default function InstagramAdmin() {
         setPhotos([p.images[0] || p.image]);
         setResult(null);
         setError('');
-        const transfer = Math.round(p.originalPrice * (1 - transferDiscount / 100));
         const tags = BRAND_TAGS[p.brand.toUpperCase()] || `#${p.brand.toLowerCase().replace(/\s+/g, '')}`;
+        // Sin precio: se manda a la web y a los locales.
         setCaption([
             `${p.name} · ${p.brand}`,
             '',
-            `${money(p.originalPrice)} · ${money(transfer)} con transferencia (-${transferDiscount}%)`,
+            `🛍️ Comprala online en ${SITE}/producto/${p.sku || ''}`,
             '',
-            `Comprala online en ${SITE}/producto/${p.sku || ''}`,
-            'Córdoba 1543, Rosario',
+            '📍 Nuestros locales en Rosario:',
+            ...STORES.map(s => `• ${s}`),
             '',
             `${tags} #rosario #multibrandrosario`,
         ].join('\n'));
@@ -284,7 +288,7 @@ export default function InstagramAdmin() {
                                     <textarea
                                         value={caption}
                                         onChange={e => setCaption(e.target.value)}
-                                        rows={9}
+                                        rows={14}
                                         maxLength={2200}
                                         className="w-full bg-white border border-[var(--color-border)] p-3 text-sm focus:outline-none focus:border-black"
                                     />
