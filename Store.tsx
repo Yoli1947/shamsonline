@@ -15,7 +15,7 @@ import ProductDetail from './components/ProductDetail';
 import { getAllProducts, getBrands, getCategories, getLastSyncDate, getProductBySku } from './lib/admin'; // Import DB function
 import { supabase } from './lib/supabase';
 import { createOrder } from './lib/orders';
-import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals } from './lib/products';
+import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals, collapseColorSiblings } from './lib/products';
 import { usePageSEO, toTitleCase, plainDescription, BRAND_SEO_LINES, setPageJsonLd, SITE_URL } from './lib/seo';
 import { Product, CartItem } from './types';
 import { Filter, Loader, X, Ruler, Trash2, Tag, Search, Users, Mail, Phone, MapPin, HelpCircle, ShoppingBag, Instagram, ShieldCheck, ChevronLeft, ChevronRight, Flame, Truck, RefreshCw, CreditCard, ArrowRight } from 'lucide-react';
@@ -1124,7 +1124,8 @@ const Store: React.FC = () => {
             .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0));
     }, [products]);
 
-    const filteredProducts = useMemo(() => products.filter(p => {
+    // Una tarjeta por prenda (los demás colores se ven al abrirla).
+    const filteredProducts = useMemo(() => collapseColorSiblings(products.filter(p => {
         // Si hay una búsqueda por nombre activa, ignoramos categoría/marca/género:
         // se busca en toda la tienda, no solo dentro de la sección actual.
         const isSearching = searchQuery.trim() !== '';
@@ -1235,7 +1236,7 @@ const Store: React.FC = () => {
             return sortA - sortB;
         }
         return (a.name || '').localeCompare(b.name || '');
-    }), [products, selectedCategory, selectedBrand, selectedGender, searchQuery, selectedSize, selectedOrder]);
+    })), [products, selectedCategory, selectedBrand, selectedGender, searchQuery, selectedSize, selectedOrder]);
 
     // Note: The full-screen loading blocker was removed here to allow instant FCP.
 

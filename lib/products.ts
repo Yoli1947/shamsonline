@@ -172,6 +172,44 @@ export const getBaseSku = (sku?: string | null) => {
     return match && /\d{4,}/.test(match[1]) ? match[1] : null;
 };
 
+// Indumentaria (no calzado, bolsos, gorras, accesorios ni cafetería): solo en
+// estos artículos se juntan los colores en una sola tarjeta.
+const NOT_APPAREL_CATEGORY = /accesorio|calzado|bolso|cartera|gorro|mochila|sombrero|gorra|cafeter/i;
+const NOT_APPAREL_NAME = /\b(bota|botas|boot|boots|bag|backpack|tote|cap|mug|tumbler|crossbody|sling|mochila|bolso|gorra|paraguas)\b/i;
+const NOT_APPAREL_BRAND = /^(bialetti|stanley)$/i;
+const isApparel = (p: any) =>
+    !NOT_APPAREL_CATEGORY.test(p.category || '') &&
+    !NOT_APPAREL_NAME.test(p.name || '') &&
+    !NOT_APPAREL_BRAND.test(String(p.brand || '').trim());
+
+// En la grilla, cada prenda aparece una sola vez aunque tenga varios colores:
+// en el lugar del color mejor ubicado va el color con más fotos (casi siempre
+// el que tiene fotos con modelo; si empatan, el de más stock). Los demás
+// colores se ven al abrir el producto ("Disponible en N colores").
+// Se aplica después de los filtros, así que si se busca o filtra un talle o
+// nombre que solo tiene uno de los colores, aparece ese.
+export function collapseColorSiblings<T extends { sku?: string | null; images?: string[]; variants?: { stock?: number }[] }>(items: T[]): (T & { colorCount?: number })[] {
+    const baseOf = (p: T) => (isApparel(p) ? getBaseSku(p.sku) : null);
+    const groups = new Map<string, T[]>();
+    for (const p of items) {
+        const base = baseOf(p);
+        if (base) groups.set(base, [...(groups.get(base) || []), p]);
+    }
+    const stock = (p: T) => (p.variants || []).reduce((s, v) => s + (v.stock || 0), 0);
+    const used = new Set<string>();
+    const out: (T & { colorCount?: number })[] = [];
+    for (const p of items) {
+        const base = baseOf(p);
+        const group = base ? groups.get(base)! : null;
+        if (!group || group.length < 2) { out.push(p); continue; }
+        if (used.has(base!)) continue;
+        used.add(base!);
+        const rep = [...group].sort((a, b) => (b.images?.length || 0) - (a.images?.length || 0) || stock(b) - stock(a))[0];
+        out.push({ ...rep, colorCount: group.length });
+    }
+    return out;
+}
+
 // Línea de producto: primera palabra significativa del nombre, sin la marca
 // (ej. "HUNTER SCUBA JOGGER NEGRO" -> "SCUBA").
 const BRAND_WORDS = new Set(['HUNTER', 'PERRAMUS', 'NAUTICA']);

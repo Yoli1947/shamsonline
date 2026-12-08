@@ -208,6 +208,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, onOpenD
           <h3 className="text-[var(--color-text)]/80 font-medium text-[11px] md:text-[13px] tracking-wide uppercase leading-snug break-words group-hover:text-[var(--color-text)] transition-colors" title={product.name}>
             {product.name}
           </h3>
+          {(product as any).colorCount > 1 && (
+            <span className="text-[9px] md:text-[10px] font-semibold tracking-[0.15em] uppercase text-[var(--color-text-muted)]">
+              {(product as any).colorCount} colores
+            </span>
+          )}
         </div>
 
         {/* Prices */}
