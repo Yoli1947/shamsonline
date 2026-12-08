@@ -138,7 +138,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, onOpenD
             {product.brand}
           </span>
           <ProductBadges product={product} />
-          {isOutOfStock && (
+          {isOutOfStock && !(product as any).soldOutColor && (
             <span className="bg-[#B5451B]/80 backdrop-blur-md text-white text-[8px] md:text-[9px] px-3 py-1.5 md:px-4 rounded-none font-semibold tracking-[0.15em]">
               SOLD OUT
             </span>
@@ -211,6 +211,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onAddToCart, onOpenD
           {(product as any).colorCount > 1 && (
             <span className="text-[9px] md:text-[10px] font-semibold tracking-[0.15em] uppercase text-[var(--color-text-muted)]">
               {(product as any).colorCount} colores
+              {(product as any).soldOutColor && (
+                <span className="text-[#B5451B]"> · {(product as any).soldOutColor} agotado</span>
+              )}
             </span>
           )}
         </div>

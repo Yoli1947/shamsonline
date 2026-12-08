@@ -625,9 +625,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                                                 onClick={() => !isCurrent && onSelectSku?.(sibling.sku)}
                                                 disabled={isCurrent || !onSelectSku}
                                                 title={sibling.inStock ? sibling.color : `${sibling.color} (agotado)`}
-                                                className={`flex flex-col items-center w-16 text-center transition-all ${isCurrent ? '' : 'hover:opacity-80'} ${sibling.inStock ? '' : 'opacity-40'}`}
+                                                className={`flex flex-col items-center w-16 text-center transition-all ${isCurrent ? '' : 'hover:opacity-80'}`}
                                             >
-                                                <div className={`w-16 h-20 bg-white overflow-hidden border-2 ${isCurrent ? 'border-[var(--color-text)]' : 'border-[var(--color-border)]'}`}>
+                                                <div className={`w-16 h-20 bg-white overflow-hidden border-2 ${isCurrent ? 'border-[var(--color-text)]' : 'border-[var(--color-border)]'} ${sibling.inStock ? '' : 'opacity-40'}`}>
                                                     {sibling.image && (
                                                         <img src={sibling.image} alt={sibling.color} loading="lazy" className="w-full h-full object-contain" />
                                                     )}
@@ -635,6 +635,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                                                 <span className={`mt-1 text-[9px] uppercase tracking-wider leading-tight ${isCurrent ? 'font-black text-[var(--color-text)]' : 'font-semibold text-[var(--color-text-muted)]'}`}>
                                                     {sibling.color}
                                                 </span>
+                                                {!sibling.inStock && (
+                                                    <span className="text-[8px] font-black tracking-wider uppercase text-red-600 leading-tight">Agotado</span>
+                                                )}
                                             </button>
                                         );
                                     })}

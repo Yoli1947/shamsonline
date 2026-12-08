@@ -1236,7 +1236,7 @@ const Store: React.FC = () => {
             return sortA - sortB;
         }
         return (a.name || '').localeCompare(b.name || '');
-    })), [products, selectedCategory, selectedBrand, selectedGender, searchQuery, selectedSize, selectedOrder]);
+    }), products), [products, selectedCategory, selectedBrand, selectedGender, searchQuery, selectedSize, selectedOrder]);
 
     // Note: The full-screen loading blocker was removed here to allow instant FCP.
 

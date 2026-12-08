@@ -182,21 +182,28 @@ const isApparel = (p: any) =>
     !NOT_APPAREL_NAME.test(p.name || '') &&
     !NOT_APPAREL_BRAND.test(String(p.brand || '').trim());
 
-// Colores que van sí o sí en la tarjeta (son los únicos con foto de modelo y la
-// regla de "más fotos" elegiría otro).
-const PREFERRED_COLOR_SKUS = new Set([
-    'P24680676V',  // Blusa Mallorca Verde
-    'P147C7501M',  // Camisa Atrani Marino
-    'HM0006261V',  // Hunter Original Mens Block Verde
-]);
+// Colores que van sí o sí en la tarjeta (los que tienen foto de modelo cuando la
+// regla de "más fotos" elegiría otro), con el nombre del color. Si el color
+// está agotado igual se muestra, con "<Color> agotado", siempre que otro color
+// del artículo tenga stock.
+const PREFERRED_COLORS: Record<string, string> = {
+    P24680676V: 'Verde',  // Blusa Mallorca
+    P147C7501M: 'Marino', // Camisa Atrani
+    HM0006261V: 'Verde',  // Hunter Original Mens Block
+    P22301690V: 'Verde',  // Chaqueta Newland (agotada en verde)
+};
+
+export type CollapsedProduct<T> = T & { colorCount?: number; soldOutColor?: string };
 
 // En la grilla, cada prenda aparece una sola vez aunque tenga varios colores:
-// en el lugar del color mejor ubicado va el color con más fotos (casi siempre
-// el que tiene fotos con modelo; si empatan, el de más stock). Los demás
-// colores se ven al abrir el producto ("Disponible en N colores").
-// Se aplica después de los filtros, así que si se busca o filtra un talle o
-// nombre que solo tiene uno de los colores, aparece ese.
-export function collapseColorSiblings<T extends { sku?: string | null; images?: string[]; variants?: { stock?: number }[] }>(items: T[]): (T & { colorCount?: number })[] {
+// en el lugar del color mejor ubicado va el color preferido o, si no hay, el de
+// más fotos (casi siempre el que tiene fotos con modelo; si empatan, el de más
+// stock). Los demás colores se ven al abrir el producto ("Disponible en N
+// colores"). Se aplica después de los filtros, así que si se busca o filtra un
+// talle o nombre que solo tiene uno de los colores, aparece ese.
+// allProducts (el catálogo entero) sirve para traer un color preferido que
+// quedó afuera de la lista por no tener stock.
+export function collapseColorSiblings<T extends { sku?: string | null; images?: string[]; variants?: { stock?: number }[]; is_published?: boolean; is_active?: boolean }>(items: T[], allProducts: T[] = []): CollapsedProduct<T>[] {
     const baseOf = (p: T) => (isApparel(p) ? getBaseSku(p.sku) : null);
     const groups = new Map<string, T[]>();
     for (const p of items) {
@@ -204,17 +211,31 @@ export function collapseColorSiblings<T extends { sku?: string | null; images?: 
         if (base) groups.set(base, [...(groups.get(base) || []), p]);
     }
     const stock = (p: T) => (p.variants || []).reduce((s, v) => s + (v.stock || 0), 0);
-    const preferred = (p: T) => (PREFERRED_COLOR_SKUS.has((p.sku || '').trim()) ? 1 : 0);
+    const skuOf = (p: T) => (p.sku || '').trim();
+    const soldOutPreferred = new Map<string, T>();
+    for (const p of allProducts) {
+        const base = baseOf(p);
+        if (base && PREFERRED_COLORS[skuOf(p)] && stock(p) === 0 && p.is_published !== false && p.is_active !== false && (p.images?.length || 0) > 0) {
+            soldOutPreferred.set(base, p);
+        }
+    }
+    const preferred = (p: T) => (PREFERRED_COLORS[skuOf(p)] ? 1 : 0);
     const used = new Set<string>();
-    const out: (T & { colorCount?: number })[] = [];
+    const out: CollapsedProduct<T>[] = [];
     for (const p of items) {
         const base = baseOf(p);
         const group = base ? groups.get(base)! : null;
-        if (!group || group.length < 2) { out.push(p); continue; }
+        const extra = base ? soldOutPreferred.get(base) : undefined;
+        const count = (group?.length || 0) + (extra && !group?.includes(extra) ? 1 : 0);
+        if (!group || count < 2) { out.push(p); continue; }
         if (used.has(base!)) continue;
         used.add(base!);
+        if (extra && !group.includes(extra) && group.some(g => stock(g) > 0)) {
+            out.push({ ...extra, colorCount: count, soldOutColor: PREFERRED_COLORS[skuOf(extra)] });
+            continue;
+        }
         const rep = [...group].sort((a, b) => preferred(b) - preferred(a) || (b.images?.length || 0) - (a.images?.length || 0) || stock(b) - stock(a))[0];
-        out.push({ ...rep, colorCount: group.length });
+        out.push({ ...rep, colorCount: count });
     }
     return out;
 }
