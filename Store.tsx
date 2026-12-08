@@ -15,7 +15,7 @@ import ProductDetail from './components/ProductDetail';
 import { getAllProducts, getBrands, getCategories, getLastSyncDate, getProductBySku } from './lib/admin'; // Import DB function
 import { supabase } from './lib/supabase';
 import { createOrder } from './lib/orders';
-import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals, collapseColorSiblings } from './lib/products';
+import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals, collapseColorSiblings, arrangeBrandRows } from './lib/products';
 import { usePageSEO, toTitleCase, plainDescription, BRAND_SEO_LINES, setPageJsonLd, SITE_URL } from './lib/seo';
 import { Product, CartItem } from './types';
 import { Filter, Loader, X, Ruler, Trash2, Tag, Search, Users, Mail, Phone, MapPin, HelpCircle, ShoppingBag, Instagram, ShieldCheck, ChevronLeft, ChevronRight, Flame, Truck, RefreshCw, CreditCard, ArrowRight } from 'lucide-react';
@@ -167,6 +167,16 @@ const Store: React.FC = () => {
     // que el footer sea alcanzable y la carga inicial sea más liviana.
     const PRODUCTS_PAGE_SIZE = 24;
     const [visibleProductsCount, setVisibleProductsCount] = useState(PRODUCTS_PAGE_SIZE);
+    // Productos por fila de la grilla (lg:grid-cols-4, si no 2): para armar las
+    // filas por marca.
+    const [gridCols, setGridCols] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches ? 4 : 2));
+    useEffect(() => {
+        const mq = window.matchMedia?.('(min-width: 1024px)');
+        if (!mq) return;
+        const update = () => setGridCols(mq.matches ? 4 : 2);
+        mq.addEventListener?.('change', update);
+        return () => mq.removeEventListener?.('change', update);
+    }, []);
     // Solo en colecciones filtradas (marca/categoría/género/búsqueda/descuento):
     // este centinela dispara la carga automática al acercarse al final, sin
     // botón. En la home "TODA LA COLECCIÓN" sigue siendo manual (a pedido).
@@ -2032,7 +2042,7 @@ const Store: React.FC = () => {
                             const restProducts = nonAnticipo.filter((p: any) => !isInvierno(p));
                             const winterProducts = nonAnticipo.filter((p: any) => isInvierno(p));
 
-                            const ordered = [...recentItems, ...anticipoItems, ...buildGroupOrder(restProducts), ...buildGroupOrder(winterProducts)];
+                            const ordered = arrangeBrandRows([...recentItems, ...anticipoItems, ...buildGroupOrder(restProducts), ...buildGroupOrder(winterProducts)], gridCols);
                             const visible = ordered.slice(0, visibleProductsCount);
 
                             return (
@@ -2087,6 +2097,10 @@ const Store: React.FC = () => {
                                 const mixed = [0, 1, 2, 3].flatMap(tier =>
                                     spreadSimilarProducts(ordered.filter(p => getStoreTier(p) === tier)));
                                 ordered.splice(0, ordered.length, ...mixed);
+                            }
+                            // Fuera de la página de una marca: filas Perramus / Hunter / Perramus / Nautica.
+                            if (!selectedBrand && !selectedOrder && !searchQuery) {
+                                ordered.splice(0, ordered.length, ...arrangeBrandRows(ordered, gridCols));
                             }
                             const visible = ordered.slice(0, visibleProductsCount);
 

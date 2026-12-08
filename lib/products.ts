@@ -258,6 +258,28 @@ export function collapseColorSiblings<T extends { sku?: string | null; images?: 
     return out;
 }
 
+// Ordena la grilla en filas por marca: una fila de Perramus, una de Hunter,
+// otra de Perramus, una de Nautica, y se repite (cols = productos por fila).
+// Cada marca conserva su orden interno. Solo se arman filas completas: si a una
+// marca no le alcanza para una fila se salta, y lo que sobra de cada marca va
+// al final, junto con las demás marcas.
+const BRAND_ROW_PATTERN = ['PERRAMUS', 'HUNTER', 'PERRAMUS', 'NAUTICA'];
+export function arrangeBrandRows<T extends { brand?: any }>(items: T[], cols: number): T[] {
+    const brandOf = (p: T) => String((typeof p.brand === 'string' ? p.brand : p.brand?.name) || '').toUpperCase().trim();
+    const queues = new Map<string, T[]>(BRAND_ROW_PATTERN.map(b => [b, [] as T[]]));
+    const others: T[] = [];
+    for (const p of items) (queues.get(brandOf(p)) || others).push(p);
+    const out: T[] = [];
+    while ([...queues.values()].some(q => q.length >= cols)) {
+        for (const brand of BRAND_ROW_PATTERN) {
+            const q = queues.get(brand)!;
+            if (q.length >= cols) out.push(...q.splice(0, cols));
+        }
+    }
+    const leftovers = items.filter(p => queues.get(brandOf(p))?.includes(p));
+    return [...out, ...leftovers, ...others];
+}
+
 // Línea de producto: primera palabra significativa del nombre, sin la marca
 // (ej. "HUNTER SCUBA JOGGER NEGRO" -> "SCUBA").
 const BRAND_WORDS = new Set(['HUNTER', 'PERRAMUS', 'NAUTICA']);
