@@ -45,14 +45,16 @@ export default function BrandBannerCarousel({ brand, fallback }: { brand: string
             {/* La primera imagen marca el alto; las demás se superponen y se funden. */}
             {/* Tope de alto para que una foto vertical no ocupe toda la pantalla. */}
             <img src={slides[0]} alt={brand} className="w-full h-auto max-h-[45vh] md:max-h-[60vh] object-cover block invisible" />
+            {/* Cada imagen se ve completa (sin recortar); si no llena el ancho, los
+                costados se cubren con la misma foto desenfocada. */}
             {slides.map((url, i) => (
-                <img
+                <div
                     key={url + i}
-                    src={url}
-                    alt={`${brand} ${i + 1}`}
-                    loading={i === 0 ? 'eager' : 'lazy'}
-                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${i === current ? 'opacity-100' : 'opacity-0'}`}
-                />
+                    className={`absolute inset-0 overflow-hidden transition-opacity duration-1000 ${i === current ? 'opacity-100' : 'opacity-0'}`}
+                >
+                    <img src={url} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'} className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-60" />
+                    <img src={url} alt={`${brand} ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="relative w-full h-full object-contain" />
+                </div>
             ))}
             {slides.length > 1 && (
                 <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">

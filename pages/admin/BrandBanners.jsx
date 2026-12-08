@@ -23,7 +23,7 @@ function BannerPreview({ url, alt }) {
             </div>
             {ratio !== null && ratio < 2 && (
                 <p className="text-[11px] text-amber-700 px-2 pt-1.5 leading-snug">
-                    Esta imagen no es horizontal ({ratio < 1 ? 'vertical' : 'casi cuadrada'}): en la tienda se va a recortar arriba y abajo. Para que se vea entera, usá una de 1920 × 600 px.
+                    Esta imagen no es horizontal ({ratio < 1 ? 'vertical' : 'casi cuadrada'}): en la tienda se ve completa, centrada y con los costados desenfocados. Para que llene todo el ancho, usá una de 1920 × 600 px.
                 </p>
             )}
         </div>
