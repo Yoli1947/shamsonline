@@ -6,7 +6,7 @@ import { Product } from '../types';
 import { COLOR_MAP, SIZE_ORDER, sortSizes } from '../lib/constants';
 import { useSettings } from '../context/SettingsContext';
 import { getProductPricing } from '../lib/pricing';
-import { getBaseSku } from '../lib/products';
+import { getBaseSku, aliasSkusFor } from '../lib/products';
 import { supabase } from '../lib/supabase';
 
 interface ProductDetailProps {
@@ -76,7 +76,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                 .select('sku, name, image_url, images:product_images(url, is_primary, sort_order), variants:product_variants(color, stock)')
                 .eq('is_published', true)
                 .or('is_active.eq.true,is_active.is.null')
-                .ilike('sku', `${baseSku}%`)
+                .or([`sku.ilike.${baseSku}%`, ...aliasSkusFor(baseSku).map(s => `sku.eq.${s}`)].join(','))
                 .limit(30);
             if (cancelled || error || !data) return;
             const siblings: ColorSibling[] = (data as any[])
@@ -84,10 +84,12 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                 .map(p => {
                     const images = [...(p.images || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
                     const primary = images.find((img: any) => img.is_primary) || images[0];
-                    let color = p.variants?.find((v: any) => v.color)?.color || p.sku.slice(baseSku.length);
+                    // Sin color cargado: se toma del nombre ("CAMPERA FILY NEGRA" -> "NEGRA").
+                    const nameWords = (p.name || '').toUpperCase().split(/\s+/);
+                    let color = p.variants?.find((v: any) => v.color)?.color
+                        || (nameWords.length > 2 ? nameWords.slice(2).join(' ') : p.sku.slice(baseSku.length));
                     // Si el color quedó cargado con el nombre completo ("CAMISA ATRANI MARINO"),
                     // se muestra solo la parte del color.
-                    const nameWords = (p.name || '').toUpperCase().split(/\s+/);
                     const colorUp = String(color).toUpperCase().trim();
                     if (nameWords.length > 2 && colorUp.startsWith(nameWords.slice(0, 2).join(' ') + ' ')) {
                         color = colorUp.slice(nameWords.slice(0, 2).join(' ').length).trim();

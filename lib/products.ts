@@ -167,10 +167,26 @@ export function orderNewArrivals<T extends { brand?: any; name?: string; categor
 // Cada color de un artículo es un producto aparte cuyo SKU solo cambia en las
 // letras finales (ej. P11101051H habano, P11101051V verde), a veces seguidas
 // de un número (P147C7501V3 verde bosque). El "código base" es el SKU sin eso.
-export const getBaseSku = (sku?: string | null) => {
-    const match = sku?.trim().match(/^(.*\d)[A-Za-z]+\d?$/);
-    return match && /\d{4,}/.test(match[1]) ? match[1] : null;
+// Colores cargados con un código que no coincide con el resto del artículo
+// (SKU -> código base del artículo). No se corrige en la base porque el SKU
+// puede estar atado a la sincronización de stock.
+export const SKU_BASE_ALIASES: Record<string, string> = {
+    P301091V: 'P22301091', // Campera Fily Visón (la Negra es P22301091N)
+    P201075N: 'P12201075', // Sobretodo Cass Negro (los demás son P12201075C/A)
 };
+
+export const getBaseSku = (sku?: string | null) => {
+    const clean = sku?.trim() || '';
+    if (SKU_BASE_ALIASES[clean]) return SKU_BASE_ALIASES[clean];
+    const match = clean.match(/^(.*\d)[A-Za-z]+\d?$/);
+    // El código base necesita 4 números seguidos (HW2251) o al menos 5 en total
+    // (Nautica usa códigos como NU142C653).
+    return match && (/\d{4,}/.test(match[1]) || (match[1].match(/\d/g) || []).length >= 5) ? match[1] : null;
+};
+
+// SKUs con alias que pertenecen a un código base (para buscarlos en la base).
+export const aliasSkusFor = (base: string) =>
+    Object.keys(SKU_BASE_ALIASES).filter(sku => SKU_BASE_ALIASES[sku] === base);
 
 // Indumentaria (no calzado, bolsos, gorras, accesorios ni cafetería): solo en
 // estos artículos se juntan los colores en una sola tarjeta.
