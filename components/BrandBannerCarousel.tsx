@@ -43,7 +43,8 @@ export default function BrandBannerCarousel({ brand, fallback }: { brand: string
     return (
         <div className="relative w-full overflow-hidden bg-[#f5f5f5]">
             {/* La primera imagen marca el alto; las demás se superponen y se funden. */}
-            <img src={slides[0]} alt={brand} className="w-full h-auto block invisible" />
+            {/* Tope de alto para que una foto vertical no ocupe toda la pantalla. */}
+            <img src={slides[0]} alt={brand} className="w-full h-auto max-h-[45vh] md:max-h-[60vh] object-cover block invisible" />
             {slides.map((url, i) => (
                 <img
                     key={url + i}

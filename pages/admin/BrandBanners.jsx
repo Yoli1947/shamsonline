@@ -8,6 +8,28 @@ import { getSiteSetting, updateSiteSetting, uploadImage } from '../../lib/admin'
 export const BRAND_BANNER_SETTING = 'brand_banner_slides';
 const BRANDS = ['HUNTER', 'PERRAMUS', 'NAUTICA'];
 
+// Vista previa de la imagen entera (sin recortar) con aviso si no es horizontal.
+function BannerPreview({ url, alt }) {
+    const [ratio, setRatio] = useState(null);
+    return (
+        <div>
+            <div className="bg-[#f5f5f5] flex items-center justify-center">
+                <img
+                    src={url}
+                    alt={alt}
+                    className="w-full h-auto max-h-64 object-contain"
+                    onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
+                />
+            </div>
+            {ratio !== null && ratio < 2 && (
+                <p className="text-[11px] text-amber-700 px-2 pt-1.5 leading-snug">
+                    Esta imagen no es horizontal ({ratio < 1 ? 'vertical' : 'casi cuadrada'}): en la tienda se va a recortar arriba y abajo. Para que se vea entera, usá una de 1920 × 600 px.
+                </p>
+            )}
+        </div>
+    );
+}
+
 export default function BrandBanners() {
     const [slides, setSlides] = useState({});
     const [loading, setLoading] = useState(true);
@@ -147,7 +169,7 @@ export default function BrandBanners() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                         {list.map((url, idx) => (
                                             <div key={url + idx} className="border border-[var(--color-border)] bg-white">
-                                                <img src={url} alt={`${brand} ${idx + 1}`} className="w-full aspect-[16/5] object-cover" />
+                                                <BannerPreview url={url} alt={`${brand} ${idx + 1}`} />
                                                 <div className="flex items-center justify-between px-2 py-1.5">
                                                     <span className="text-xs font-bold">#{idx + 1}</span>
                                                     <div className="flex items-center gap-1">
