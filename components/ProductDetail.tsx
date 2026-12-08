@@ -84,7 +84,14 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ product, isOpen, onClose,
                 .map(p => {
                     const images = [...(p.images || [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
                     const primary = images.find((img: any) => img.is_primary) || images[0];
-                    const color = p.variants?.find((v: any) => v.color)?.color || p.sku.slice(baseSku.length);
+                    let color = p.variants?.find((v: any) => v.color)?.color || p.sku.slice(baseSku.length);
+                    // Si el color quedó cargado con el nombre completo ("CAMISA ATRANI MARINO"),
+                    // se muestra solo la parte del color.
+                    const nameWords = (p.name || '').toUpperCase().split(/\s+/);
+                    const colorUp = String(color).toUpperCase().trim();
+                    if (nameWords.length > 2 && colorUp.startsWith(nameWords.slice(0, 2).join(' ') + ' ')) {
+                        color = colorUp.slice(nameWords.slice(0, 2).join(' ').length).trim();
+                    }
                     return {
                         sku: p.sku,
                         color,

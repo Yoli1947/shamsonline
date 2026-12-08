@@ -165,10 +165,10 @@ export function orderNewArrivals<T extends { brand?: any; name?: string; categor
 }
 
 // Cada color de un artículo es un producto aparte cuyo SKU solo cambia en las
-// letras finales (ej. P11101051H habano, P11101051V verde). El "código base"
-// es el SKU sin esas letras.
+// letras finales (ej. P11101051H habano, P11101051V verde), a veces seguidas
+// de un número (P147C7501V3 verde bosque). El "código base" es el SKU sin eso.
 export const getBaseSku = (sku?: string | null) => {
-    const match = sku?.trim().match(/^(.*\d)[A-Za-z]+$/);
+    const match = sku?.trim().match(/^(.*\d)[A-Za-z]+\d?$/);
     return match && /\d{4,}/.test(match[1]) ? match[1] : null;
 };
 
@@ -188,7 +188,6 @@ const isApparel = (p: any) =>
 // del artículo tenga stock.
 const PREFERRED_COLORS: Record<string, string> = {
     P24680676V: 'Verde',  // Blusa Mallorca
-    P147C7501M: 'Marino', // Camisa Atrani
     HM0006261V: 'Verde',  // Hunter Original Mens Block
     P22301690V: 'Verde',  // Chaqueta Newland (agotada en verde)
 };
