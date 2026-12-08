@@ -106,8 +106,8 @@ export default function BrandBanners() {
                 <div>
                     <h1 className="text-2xl font-bold text-[var(--color-text)]">Banners de Marcas</h1>
                     <p className="text-[var(--color-text-muted)] text-sm mt-1">
-                        Las imágenes que van arriba de todo en la página de cada marca, una al lado de la otra y en este orden
-                        (hasta 4 por fila en compu y 2 en celular), completas y a la misma altura. Quedan más prolijas si todas tienen
+                        Las imágenes que van arriba de todo en la página de cada marca, todas en una sola fila y en este orden,
+                        completas y a la misma altura (en celular la fila se desliza de costado). Quedan más prolijas si todas tienen
                         la misma forma (por ejemplo, todas verticales). Si una marca no tiene imágenes, se ve como antes.
                     </p>
                 </div>

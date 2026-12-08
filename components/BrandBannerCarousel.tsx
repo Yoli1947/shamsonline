@@ -27,7 +27,6 @@ export default function BrandBannerCarousel({ brand, fallback }: { brand: string
     // Proporción (ancho / alto) de cada imagen, para que todas queden a la misma
     // altura sin recortarse.
     const [ratios, setRatios] = useState<Record<string, number>>({});
-    const [perRow, setPerRow] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches ? 4 : 2));
 
     useEffect(() => {
         let alive = true;
@@ -35,53 +34,46 @@ export default function BrandBannerCarousel({ brand, fallback }: { brand: string
         return () => { alive = false; };
     }, [brand]);
 
-    useEffect(() => {
-        const mq = window.matchMedia?.('(min-width: 768px)');
-        if (!mq) return;
-        const update = () => setPerRow(mq.matches ? 4 : 2);
-        mq.addEventListener?.('change', update);
-        return () => mq.removeEventListener?.('change', update);
-    }, []);
-
     if (!slides || slides.length === 0) return <>{fallback}</>;
 
-    // Filas parejas: 5 imágenes en compu quedan 3 + 2 (no 4 + 1).
-    const rowCount = Math.ceil(slides.length / perRow);
-    const rows: string[][] = [];
-    for (let r = 0, start = 0; r < rowCount; r++) {
-        const size = Math.ceil((slides.length - start) / (rowCount - r));
-        rows.push(slides.slice(start, start + size));
-        start += size;
-    }
+    const total = slides.reduce((s, url) => s + (ratios[url] || 1), 0);
+    const onLoad = (url: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
+        const img = e.currentTarget;
+        if (img.naturalHeight) setRatios(prev => ({ ...prev, [url]: img.naturalWidth / img.naturalHeight }));
+    };
 
-    // Las imágenes van una al lado de la otra, completas y a la misma altura,
-    // llenando el ancho (hasta 4 por fila en compu, 2 en celular). Si una fila
-    // quedaría muy alta (por ejemplo, una sola foto vertical), se achica y se centra.
+    // Todas las imágenes en una sola fila, completas y a la misma altura.
+    // Compu: entre todas llenan el ancho (con tope de alto, centradas).
+    // Celular: fila de altura fija que se desliza de costado.
     return (
-        <div className="w-full flex flex-col gap-1">
-            {rows.map((row, r) => {
-                const total = row.reduce((s, url) => s + (ratios[url] || 1), 0);
-                return (
-                    <div key={r} className="flex justify-center gap-1">
-                        {row.map((url, i) => {
-                            const ratio = ratios[url] || 1;
-                            return (
-                                <img
-                                    key={url + i}
-                                    src={url}
-                                    alt={brand}
-                                    onLoad={e => {
-                                        const img = e.currentTarget;
-                                        if (img.naturalHeight) setRatios(prev => ({ ...prev, [url]: img.naturalWidth / img.naturalHeight }));
-                                    }}
-                                    className="block min-w-0 h-auto object-cover"
-                                    style={{ width: `calc(${(ratio / total) * 100}% - ${((row.length - 1) * 4 * ratio) / total}px)`, maxWidth: `calc(60vh * ${ratio})`, aspectRatio: String(ratio) }}
-                                />
-                            );
-                        })}
-                    </div>
-                );
-            })}
+        <div className="w-full">
+            <div className="hidden md:flex justify-center gap-1">
+                {slides.map((url, i) => {
+                    const ratio = ratios[url] || 1;
+                    return (
+                        <img
+                            key={url + i}
+                            src={url}
+                            alt={brand}
+                            onLoad={onLoad(url)}
+                            className="block min-w-0 h-auto object-cover"
+                            style={{ width: `calc(${(ratio / total) * 100}% - ${((slides.length - 1) * 4 * ratio) / total}px)`, maxWidth: `calc(40vh * ${ratio})`, aspectRatio: String(ratio) }}
+                        />
+                    );
+                })}
+            </div>
+            <div className="md:hidden flex gap-1 overflow-x-auto snap-x snap-mandatory [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+                {slides.map((url, i) => (
+                    <img
+                        key={url + i}
+                        src={url}
+                        alt={brand}
+                        onLoad={onLoad(url)}
+                        className="block h-56 w-auto shrink-0 snap-start object-cover"
+                        style={{ aspectRatio: String(ratios[url] || 1) }}
+                    />
+                ))}
+            </div>
         </div>
     );
 }
