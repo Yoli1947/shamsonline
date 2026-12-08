@@ -32,6 +32,8 @@ const BrandBanners = lazy(() => import('./pages/admin/BrandBanners'));
 const UltimosIngresos = lazy(() => import('./pages/admin/UltimosIngresos'));
 const AdminAnticipoSS27 = lazy(() => import('./pages/admin/AnticipoSS27'));
 const AdminInstagram = lazy(() => import('./pages/admin/Instagram'));
+const AdminBioLinks = lazy(() => import('./pages/admin/BioLinks'));
+const LinksPage = lazy(() => import('./pages/LinksPage'));
 const BrandsPage = lazy(() => import('./pages/BrandPage'));
 const FuturistPreview = lazy(() => import('./pages/FuturistPreview'));
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -105,7 +107,7 @@ const VisitTracker = () => {
 // Muestra widgets solo en páginas públicas
 const PublicFloatingWidgets = () => {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/admin')) return null;
+  if (pathname.startsWith('/admin') || pathname === '/links') return null;
   return (
     <>
       <WhatsAppButton />
@@ -144,6 +146,7 @@ const App: React.FC = () => {
             <Route path="/sale" element={<SaleLastChance />} />
             <Route path="/anticipo-ss27" element={<AnticipoSS27 />} />
             <Route path="/outlet" element={<OutletMaintenance />} />
+            <Route path="/links" element={<LinksPage />} />
             <Route path="/orden/exito" element={<OrderSuccess />} />
             <Route path="/orden/pendiente" element={<OrderSuccess />} />
 
@@ -173,6 +176,7 @@ const App: React.FC = () => {
               <Route path="imagenes-marcas" element={<BrandImages />} />
               <Route path="banners-marcas" element={<BrandBanners />} />
               <Route path="instagram" element={<AdminInstagram />} />
+              <Route path="link-en-bio" element={<AdminBioLinks />} />
             </Route>
           </Routes>
         </Suspense>

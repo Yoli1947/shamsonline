@@ -19,7 +19,8 @@ import {
     Star,
     Tag,
     User,
-    Instagram
+    Instagram,
+    Link2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -68,6 +69,7 @@ export default function AdminLayout() {
         { path: '/admin/ultimos-ingresos', icon: Star, label: 'Últimos Ingresos' },
         { path: '/admin/anticipo-ss27', icon: Tag, label: 'Anticipo SS27' },
         { path: '/admin/instagram', icon: Instagram, label: 'Instagram' },
+        { path: '/admin/link-en-bio', icon: Link2, label: 'Link en Bio' },
         { path: '/admin/imagenes-marcas', icon: Camera, label: 'Imágenes Marcas' },
         { path: '/admin/banners-marcas', icon: ImageIcon, label: 'Banners Marcas' },
         { path: '/admin/configuracion', icon: Settings, label: 'Configuración' },
