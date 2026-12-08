@@ -27,6 +27,7 @@ import NewsletterModal from './components/NewsletterModal';
 import { useAuth } from './context/AuthContext';
 import { useSettings } from './context/SettingsContext';
 import StoreLocationsModal from './components/StoreLocationsModal';
+import BrandBannerCarousel from './components/BrandBannerCarousel';
 
 // Categorías que no deben aparecer en navegación, filtros ni en la grilla general
 // Categorías que no deben aparecer en navegación, filtros ni en la grilla general (Antiguo, ahora se usa el campo is_active de la DB)
@@ -1590,7 +1591,7 @@ const Store: React.FC = () => {
                     style={{ scrollMarginTop: '200px' }}
                 >
                     <div className="flex flex-col md:flex-row md:items-start justify-between mb-6 px-1.5 md:px-0 gap-6 md:gap-10">
-                        <div className={`pt-0 ${selectedBrand === 'HUNTER' ? 'w-full md:flex-1' : ''}`}>
+                        <div className={`pt-0 ${selectedBrand ? 'w-full md:flex-1' : ''}`}>
                             <span className="text-[#999] uppercase tracking-[0.4em] text-[10px] block mb-2 font-bold">
                                 {selectedBrand === 'PERRAMUS' ? (
                                     <span className="flex items-center gap-2">
@@ -1601,20 +1602,28 @@ const Store: React.FC = () => {
                                 ) : (selectedBrand || isBrandFilterOpen ? 'COLECCIÓN EXCLUSIVA' : '')}
                             </span>
                             <h2 className="font-heading text-lg md:text-2xl font-bold tracking-tighter text-[var(--color-text)] leading-tight mt-6 md:mt-10">
-                                {selectedBrand === 'HUNTER' ? (
-                                    <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2 w-full">
-                                        <img
-                                            src="/banners/banner hunter.png"
-                                            alt="Hunter"
-                                            className="w-full h-auto block"
-                                        />
-                                    </div>
-                                ) : selectedBrand ? (
-                                    <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2">
-                                        <span className="text-2xl md:text-4xl font-black text-[var(--color-text)] tracking-[0.1em] uppercase">
-                                            {selectedBrand}
-                                        </span>
-                                    </div>
+                                {selectedBrand ? (
+                                    // Banner de la marca: carrusel con las imágenes del admin
+                                    // (Banners Marcas); sin imágenes, el de siempre.
+                                    <BrandBannerCarousel
+                                        key={selectedBrand}
+                                        brand={selectedBrand}
+                                        fallback={selectedBrand === 'HUNTER' ? (
+                                            <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2 w-full">
+                                                <img
+                                                    src="/banners/banner hunter.png"
+                                                    alt="Hunter"
+                                                    className="w-full h-auto block"
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2">
+                                                <span className="text-2xl md:text-4xl font-black text-[var(--color-text)] tracking-[0.1em] uppercase">
+                                                    {selectedBrand}
+                                                </span>
+                                            </div>
+                                        )}
+                                    />
                                 ) : selectedCategory ? (
                                     <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2">
                                         <span className="text-2xl md:text-4xl font-black text-[var(--color-text)] tracking-[0.1em] uppercase">

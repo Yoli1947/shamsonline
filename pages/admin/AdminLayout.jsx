@@ -69,6 +69,7 @@ export default function AdminLayout() {
         { path: '/admin/anticipo-ss27', icon: Tag, label: 'Anticipo SS27' },
         { path: '/admin/instagram', icon: Instagram, label: 'Instagram' },
         { path: '/admin/imagenes-marcas', icon: Camera, label: 'Imágenes Marcas' },
+        { path: '/admin/banners-marcas', icon: ImageIcon, label: 'Banners Marcas' },
         { path: '/admin/configuracion', icon: Settings, label: 'Configuración' },
     ];
 
