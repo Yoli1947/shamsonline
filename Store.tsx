@@ -1599,7 +1599,7 @@ const Store: React.FC = () => {
                                         OPORTUNIDAD ÚNICA
                                         <span className="w-8 h-[1px] bg-[#ccc]"></span>
                                     </span>
-                                ) : (selectedBrand || isBrandFilterOpen ? 'COLECCIÓN EXCLUSIVA' : '')}
+                                ) : selectedBrand === 'HUNTER' ? 'HUNTER' : (selectedBrand || isBrandFilterOpen ? 'COLECCIÓN EXCLUSIVA' : '')}
                             </span>
                             <h2 className="font-heading text-lg md:text-2xl font-bold tracking-tighter text-[var(--color-text)] leading-tight mt-6 md:mt-10">
                                 {selectedBrand ? (
