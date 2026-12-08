@@ -182,6 +182,14 @@ const isApparel = (p: any) =>
     !NOT_APPAREL_NAME.test(p.name || '') &&
     !NOT_APPAREL_BRAND.test(String(p.brand || '').trim());
 
+// Colores que van sí o sí en la tarjeta (son los únicos con foto de modelo y la
+// regla de "más fotos" elegiría otro).
+const PREFERRED_COLOR_SKUS = new Set([
+    'P24680676V',  // Blusa Mallorca Verde
+    'P147C7501M',  // Camisa Atrani Marino
+    'HM0006261V',  // Hunter Original Mens Block Verde
+]);
+
 // En la grilla, cada prenda aparece una sola vez aunque tenga varios colores:
 // en el lugar del color mejor ubicado va el color con más fotos (casi siempre
 // el que tiene fotos con modelo; si empatan, el de más stock). Los demás
@@ -196,6 +204,7 @@ export function collapseColorSiblings<T extends { sku?: string | null; images?: 
         if (base) groups.set(base, [...(groups.get(base) || []), p]);
     }
     const stock = (p: T) => (p.variants || []).reduce((s, v) => s + (v.stock || 0), 0);
+    const preferred = (p: T) => (PREFERRED_COLOR_SKUS.has((p.sku || '').trim()) ? 1 : 0);
     const used = new Set<string>();
     const out: (T & { colorCount?: number })[] = [];
     for (const p of items) {
@@ -204,7 +213,7 @@ export function collapseColorSiblings<T extends { sku?: string | null; images?: 
         if (!group || group.length < 2) { out.push(p); continue; }
         if (used.has(base!)) continue;
         used.add(base!);
-        const rep = [...group].sort((a, b) => (b.images?.length || 0) - (a.images?.length || 0) || stock(b) - stock(a))[0];
+        const rep = [...group].sort((a, b) => preferred(b) - preferred(a) || (b.images?.length || 0) - (a.images?.length || 0) || stock(b) - stock(a))[0];
         out.push({ ...rep, colorCount: group.length });
     }
     return out;
