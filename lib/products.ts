@@ -173,6 +173,9 @@ export function orderNewArrivals<T extends { brand?: any; name?: string; categor
 export const SKU_BASE_ALIASES: Record<string, string> = {
     P301091V: 'P22301091', // Campera Fily Visón (la Negra es P22301091N)
     P201075N: 'P12201075', // Sobretodo Cass Negro (los demás son P12201075C/A)
+    P24980675C: 'P24680675', // Blusa Salamanca Crudo (la Negra es P24680675N)
+    P145B8503E: 'P145B8500', // Chomba Phanter Esmeralda (las demás son P145B8500)
+    NU1230168P: 'NU1230167', // Campera Altamar Piedra (Negra y Marino son NU1230167)
 };
 
 export const getBaseSku = (sku?: string | null) => {
