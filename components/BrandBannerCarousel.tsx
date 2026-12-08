@@ -24,51 +24,64 @@ function loadSlides() {
 
 export default function BrandBannerCarousel({ brand, fallback }: { brand: string; fallback: React.ReactNode }) {
     const [slides, setSlides] = useState<string[] | null>(cache ? (cache[brand.toUpperCase()] || []) : null);
-    const [current, setCurrent] = useState(0);
+    // Proporción (ancho / alto) de cada imagen, para que todas queden a la misma
+    // altura sin recortarse.
+    const [ratios, setRatios] = useState<Record<string, number>>({});
+    const [perRow, setPerRow] = useState(() => (typeof window !== 'undefined' && window.matchMedia?.('(min-width: 768px)').matches ? 4 : 2));
 
     useEffect(() => {
         let alive = true;
-        loadSlides().then(all => { if (alive) { setSlides((all[brand.toUpperCase()] || []).filter(Boolean)); setCurrent(0); } });
+        loadSlides().then(all => { if (alive) setSlides((all[brand.toUpperCase()] || []).filter(Boolean)); });
         return () => { alive = false; };
     }, [brand]);
 
     useEffect(() => {
-        if (!slides || slides.length < 2) return;
-        const t = setInterval(() => setCurrent(c => (c + 1) % slides.length), 5000);
-        return () => clearInterval(t);
-    }, [slides]);
+        const mq = window.matchMedia?.('(min-width: 768px)');
+        if (!mq) return;
+        const update = () => setPerRow(mq.matches ? 4 : 2);
+        mq.addEventListener?.('change', update);
+        return () => mq.removeEventListener?.('change', update);
+    }, []);
 
     if (!slides || slides.length === 0) return <>{fallback}</>;
 
+    // Filas parejas: 5 imágenes en compu quedan 3 + 2 (no 4 + 1).
+    const rowCount = Math.ceil(slides.length / perRow);
+    const rows: string[][] = [];
+    for (let r = 0, start = 0; r < rowCount; r++) {
+        const size = Math.ceil((slides.length - start) / (rowCount - r));
+        rows.push(slides.slice(start, start + size));
+        start += size;
+    }
+
+    // Las imágenes van una al lado de la otra, completas y a la misma altura,
+    // llenando el ancho (hasta 4 por fila en compu, 2 en celular). Si una fila
+    // quedaría muy alta (por ejemplo, una sola foto vertical), se achica y se centra.
     return (
-        <div className="relative w-full overflow-hidden bg-[#f5f5f5]">
-            {/* La primera imagen marca el alto; las demás se superponen y se funden. */}
-            {/* Tope de alto para que una foto vertical no ocupe toda la pantalla. */}
-            <img src={slides[0]} alt={brand} className="w-full h-auto max-h-[45vh] md:max-h-[60vh] object-cover block invisible" />
-            {/* Cada imagen se ve completa (sin recortar); si no llena el ancho, los
-                costados se cubren con la misma foto desenfocada. */}
-            {slides.map((url, i) => (
-                <div
-                    key={url + i}
-                    className={`absolute inset-0 overflow-hidden transition-opacity duration-1000 ${i === current ? 'opacity-100' : 'opacity-0'}`}
-                >
-                    <img src={url} alt="" aria-hidden="true" loading={i === 0 ? 'eager' : 'lazy'} className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-60" />
-                    <img src={url} alt={`${brand} ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} className="relative w-full h-full object-contain" />
-                </div>
-            ))}
-            {slides.length > 1 && (
-                <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-2">
-                    {slides.map((_, i) => (
-                        <button
-                            key={i}
-                            type="button"
-                            aria-label={`Imagen ${i + 1}`}
-                            onClick={() => setCurrent(i)}
-                            className={`h-1.5 transition-all ${i === current ? 'w-6 bg-white' : 'w-3 bg-white/50'}`}
-                        />
-                    ))}
-                </div>
-            )}
+        <div className="w-full flex flex-col gap-1">
+            {rows.map((row, r) => {
+                const total = row.reduce((s, url) => s + (ratios[url] || 1), 0);
+                return (
+                    <div key={r} className="flex justify-center gap-1">
+                        {row.map((url, i) => {
+                            const ratio = ratios[url] || 1;
+                            return (
+                                <img
+                                    key={url + i}
+                                    src={url}
+                                    alt={brand}
+                                    onLoad={e => {
+                                        const img = e.currentTarget;
+                                        if (img.naturalHeight) setRatios(prev => ({ ...prev, [url]: img.naturalWidth / img.naturalHeight }));
+                                    }}
+                                    className="block min-w-0 h-auto object-cover"
+                                    style={{ width: `calc(${(ratio / total) * 100}% - ${((row.length - 1) * 4 * ratio) / total}px)`, maxWidth: `calc(60vh * ${ratio})`, aspectRatio: String(ratio) }}
+                                />
+                            );
+                        })}
+                    </div>
+                );
+            })}
         </div>
     );
 }

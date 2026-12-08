@@ -21,9 +21,9 @@ function BannerPreview({ url, alt }) {
                     onLoad={e => setRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
                 />
             </div>
-            {ratio !== null && ratio < 2 && (
-                <p className="text-[11px] text-amber-700 px-2 pt-1.5 leading-snug">
-                    Esta imagen no es horizontal ({ratio < 1 ? 'vertical' : 'casi cuadrada'}): en la tienda se ve completa, centrada y con los costados desenfocados. Para que llene todo el ancho, usá una de 1920 × 600 px.
+            {ratio !== null && (
+                <p className="text-[11px] text-[var(--color-text-muted)] px-2 pt-1.5">
+                    {ratio < 0.9 ? 'Vertical' : ratio > 1.1 ? 'Horizontal' : 'Cuadrada'}
                 </p>
             )}
         </div>
@@ -106,8 +106,9 @@ export default function BrandBanners() {
                 <div>
                     <h1 className="text-2xl font-bold text-[var(--color-text)]">Banners de Marcas</h1>
                     <p className="text-[var(--color-text-muted)] text-sm mt-1">
-                        Las imágenes que pasan arriba de todo en la página de cada marca. Se muestran en este orden, una cada 5 segundos.
-                        Medida recomendada: horizontal, 1920 × 600 px (o la misma proporción). Si una marca no tiene imágenes, se ve como antes.
+                        Las imágenes que van arriba de todo en la página de cada marca, una al lado de la otra y en este orden
+                        (hasta 4 por fila en compu y 2 en celular), completas y a la misma altura. Quedan más prolijas si todas tienen
+                        la misma forma (por ejemplo, todas verticales). Si una marca no tiene imágenes, se ve como antes.
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
