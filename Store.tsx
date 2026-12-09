@@ -1593,13 +1593,13 @@ const Store: React.FC = () => {
                     <div className="flex flex-col md:flex-row md:items-start justify-between mb-6 px-1.5 md:px-0 gap-6 md:gap-10">
                         <div className={`pt-0 ${selectedBrand ? 'w-full md:flex-1' : ''}`}>
                             <span className="text-[#999] uppercase tracking-[0.4em] text-[10px] block mb-2 font-bold">
-                                {selectedBrand === 'PERRAMUS' ? (
+                                {selectedBrand?.toUpperCase() === 'PERRAMUS' ? (
                                     <span className="flex items-center gap-2">
                                         <span className="w-8 h-[1px] bg-[#ccc]"></span>
                                         OPORTUNIDAD ÚNICA
                                         <span className="w-8 h-[1px] bg-[#ccc]"></span>
                                     </span>
-                                ) : selectedBrand === 'HUNTER' ? 'HUNTER' : (selectedBrand || isBrandFilterOpen ? 'COLECCIÓN EXCLUSIVA' : '')}
+                                ) : selectedBrand?.toUpperCase() === 'HUNTER' ? 'HUNTER' : (selectedBrand || isBrandFilterOpen ? 'COLECCIÓN EXCLUSIVA' : '')}
                             </span>
                             <h2 className="font-heading text-lg md:text-2xl font-bold tracking-tighter text-[var(--color-text)] leading-tight mt-6 md:mt-10">
                                 {selectedBrand ? (
@@ -1608,7 +1608,7 @@ const Store: React.FC = () => {
                                     <BrandBannerCarousel
                                         key={selectedBrand}
                                         brand={selectedBrand}
-                                        fallback={selectedBrand === 'HUNTER' ? (
+                                        fallback={selectedBrand.toUpperCase() === 'HUNTER' ? (
                                             <div className="flex flex-col items-start leading-tight animate-in fade-in slide-in-from-left-8 duration-700 mt-2 w-full">
                                                 <img
                                                     src="/banners/banner hunter.png"
