@@ -8,6 +8,25 @@ import { getSiteSetting, updateSiteSetting, uploadImage } from '../../lib/admin'
 export const BRAND_BANNER_SETTING = 'brand_banner_slides';
 const BRANDS = ['HUNTER', 'PERRAMUS', 'NAUTICA'];
 
+// Las fotos de celular pesan 1-2 MB y hacen lento el banner: antes de subirlas
+// se achican (lado mayor 1600 px) y se pasan a WebP, que pesa ~10 veces menos
+// sin que se note en pantalla.
+export async function compressBannerImage(file, maxSide = 1600, quality = 0.82) {
+    try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
+        if (!blob || blob.size >= file.size) return file;
+        return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+    } catch {
+        return file; // formato que el navegador no puede leer: se sube tal cual
+    }
+}
+
 // Vista previa de la imagen entera (sin recortar) con aviso si no es horizontal.
 function BannerPreview({ url, alt }) {
     const [ratio, setRatio] = useState(null);
@@ -62,7 +81,7 @@ export default function BrandBanners() {
         setError('');
         try {
             const urls = [];
-            for (const file of files) urls.push(await uploadImage(file));
+            for (const file of files) urls.push(await uploadImage(await compressBannerImage(file), 'products', '31536000'));
             change(brand, [...(slides[brand] || []), ...urls]);
         } catch (e) {
             setError('No se pudo subir la imagen: ' + e.message);
