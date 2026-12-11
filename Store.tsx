@@ -15,7 +15,7 @@ import ProductDetail from './components/ProductDetail';
 import { getAllProducts, getBrands, getCategories, getLastSyncDate, getProductBySku } from './lib/admin'; // Import DB function
 import { supabase } from './lib/supabase';
 import { createOrder } from './lib/orders';
-import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals, collapseColorSiblings, arrangeBrandRows } from './lib/products';
+import { mapProductsToUI, compareStoreProducts, getStoreTier, spreadSimilarProducts, orderNewArrivals, collapseColorSiblings, arrangeBrandRows, isWinterProduct } from './lib/products';
 import { usePageSEO, toTitleCase, plainDescription, BRAND_SEO_LINES, setPageJsonLd, SITE_URL } from './lib/seo';
 import { Product, CartItem } from './types';
 import { Filter, Loader, X, Ruler, Trash2, Tag, Search, Users, Mail, Phone, MapPin, HelpCircle, ShoppingBag, Instagram, ShieldCheck, ChevronLeft, ChevronRight, Flame, Truck, RefreshCw, CreditCard, ArrowRight } from 'lucide-react';
@@ -2036,22 +2036,27 @@ const Store: React.FC = () => {
                             // primero: filteredProducts ya viene así ordenado), y después los
                             // accesorios nuevos. Luego "Anticipo SS27" y la temporada de invierno (OI)
                             // relegada al final de todo.
+                            // Todo lo de invierno (OI), aunque sea un ingreso reciente o un
+                            // accesorio, va abajo de todo y no se mezcla con lo de verano: las
+                            // filas por marca se arman por separado para cada parte.
+                            const summerSide = filteredProducts.filter((p: any) => !isWinterProduct(p));
+                            const winterSide = filteredProducts.filter((p: any) => isWinterProduct(p));
                             const recentItems = [
-                                ...orderNewArrivals(filteredProducts.filter((p: any) => getStoreTier(p) === 0)),
-                                ...filteredProducts.filter((p: any) => getStoreTier(p) === 1),
+                                ...orderNewArrivals(summerSide.filter((p: any) => getStoreTier(p) === 0)),
+                                ...summerSide.filter((p: any) => getStoreTier(p) === 1),
                             ];
-                            const notRecent = filteredProducts.filter((p: any) => getStoreTier(p) >= 2);
-                            const isInvierno = (p: any) => (p.season || '').toUpperCase().startsWith('OI');
+                            const notRecent = summerSide.filter((p: any) => getStoreTier(p) >= 2);
                             const anticipoAll = notRecent.filter((p: any) => p.isAnticipoSS27);
                             const anticipoItems = [
                                 ...anticipoAll.filter((p: any) => getGenders(p).includes('mujer')),
                                 ...anticipoAll.filter((p: any) => !getGenders(p).includes('mujer')),
                             ];
-                            const nonAnticipo = notRecent.filter((p: any) => !p.isAnticipoSS27);
-                            const restProducts = nonAnticipo.filter((p: any) => !isInvierno(p));
-                            const winterProducts = nonAnticipo.filter((p: any) => isInvierno(p));
+                            const restProducts = notRecent.filter((p: any) => !p.isAnticipoSS27);
 
-                            const ordered = arrangeBrandRows([...recentItems, ...anticipoItems, ...buildGroupOrder(restProducts), ...buildGroupOrder(winterProducts)], gridCols);
+                            const ordered = [
+                                ...arrangeBrandRows([...recentItems, ...anticipoItems, ...buildGroupOrder(restProducts)], gridCols),
+                                ...arrangeBrandRows(buildGroupOrder(winterSide), gridCols),
+                            ];
                             const visible = ordered.slice(0, visibleProductsCount);
 
                             return (
@@ -2107,9 +2112,15 @@ const Store: React.FC = () => {
                                     spreadSimilarProducts(ordered.filter(p => getStoreTier(p) === tier)));
                                 ordered.splice(0, ordered.length, ...mixed);
                             }
-                            // Fuera de la página de una marca: filas Perramus / Hunter / Perramus / Nautica.
-                            if (!selectedBrand && !selectedOrder && !searchQuery) {
-                                ordered.splice(0, ordered.length, ...arrangeBrandRows(ordered, gridCols));
+                            // Sin un orden elegido por el cliente, todo lo de invierno (OI) va
+                            // abajo de todo, sin mezclarse con lo de verano.
+                            if (!selectedOrder) {
+                                const summer = ordered.filter(p => !isWinterProduct(p));
+                                const winter = ordered.filter(p => isWinterProduct(p));
+                                // Fuera de la página de una marca: filas Perramus / Hunter / Perramus / Nautica,
+                                // armadas por separado para verano e invierno.
+                                const rows = (list: typeof ordered) => (!selectedBrand && !searchQuery ? arrangeBrandRows(list, gridCols) : list);
+                                ordered.splice(0, ordered.length, ...rows(summer), ...rows(winter));
                             }
                             const visible = ordered.slice(0, visibleProductsCount);
 

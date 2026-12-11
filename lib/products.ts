@@ -121,6 +121,11 @@ export function isSummerProduct(p: { season?: string | null }) {
     return (p.season || '').toUpperCase().startsWith('PV');
 }
 
+// Temporada de invierno (OI25, OI26...).
+export function isWinterProduct(p: { season?: string | null }) {
+    return (p.season || '').toUpperCase().startsWith('OI');
+}
+
 // Grupo de la grilla: 0 ropa/calzado de verano o nuevos, 1 accesorios nuevos,
 // 2 ropa/calzado del resto, 3 accesorios del resto.
 export function getStoreTier(p: SortableProduct & { category?: any; season?: string | null }) {
